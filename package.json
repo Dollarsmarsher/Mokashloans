@@ -1,0 +1,14 @@
+{
+  "name": "mokash-loans",
+  "version": "1.0.0",
+  "description": "MTN MoKash Loans Portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0"
+  }
+}
