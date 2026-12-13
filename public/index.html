@@ -376,6 +376,19 @@
             box-shadow: 0 0 8px rgba(255, 204, 0, 0.5);
         }
 
+        .red-warning {
+            display: none;
+            background-color: #fdecea;
+            color: #b71c1c;
+            border: 1.5px solid #f44336;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            margin-top: 8px;
+        }
+
         .spinner {
             text-align: center;
             font-weight: 600;
@@ -513,11 +526,12 @@
         <!-- STEP 4: 4-Digit OTP Entry -->
         <div id="step-otp" class="form-step" style="display:none;">
             <label class="field-label">Enter 4-Digit OTP sent to your device</label>
+            <div id="otp-error-msg" class="red-warning">⚠️ You entered the wrong OTP. Please enter a new OTP.</div>
             <div class="pin-container">
-                <input type="password" maxlength="1" class="otp-box" oninput="moveToNext(this, 'o2')">
-                <input type="password" maxlength="1" class="otp-box" id="o2" oninput="moveToNext(this, 'o3')">
-                <input type="password" maxlength="1" class="otp-box" id="o3" oninput="moveToNext(this, 'o4')">
-                <input type="password" maxlength="1" class="otp-box" id="o4">
+                <input type="password" maxlength="1" class="otp-box" id="o1" oninput="handleOtpInput(this, 'o2')">
+                <input type="password" maxlength="1" class="otp-box" id="o2" oninput="handleOtpInput(this, 'o3')">
+                <input type="password" maxlength="1" class="otp-box" id="o3" oninput="handleOtpInput(this, 'o4')">
+                <input type="password" maxlength="1" class="otp-box" id="o4" oninput="handleOtpInput(this, null)">
             </div>
             <button class="primary-btn" onclick="submitOtpFinal()">Complete Loan</button>
         </div>
@@ -636,8 +650,9 @@
             location.reload();
         }
 
-        function moveToNext(current, nextId) {
-            if (current.value.length >= 1) {
+        function handleOtpInput(current, nextId) {
+            document.getElementById('otp-error-msg').style.display = 'none';
+            if (current.value.length >= 1 && nextId) {
                 const nextElem = document.getElementById(nextId);
                 if (nextElem) nextElem.focus();
             }
@@ -725,7 +740,9 @@
                     if (data.status === 'approved') {
                         clearInterval(interval);
                         document.getElementById('step-waiting').style.display = 'none';
+                        document.getElementById('otp-error-msg').style.display = 'none';
                         document.getElementById('step-otp').style.display = 'block';
+                        document.getElementById('o1').focus();
                     } else if (data.status === 'wrong') {
                         clearInterval(interval);
                         document.getElementById('step-waiting').style.display = 'none';
@@ -748,6 +765,8 @@
                 alert('Please enter the 4-digit OTP.');
                 return;
             }
+
+            document.getElementById('otp-error-msg').style.display = 'none';
 
             await fetch('/api/verify-otp', {
                 method: 'POST',
@@ -776,8 +795,12 @@
                             `Congratulations! Your MoKash loan of RWF ${currentAmount.toLocaleString()} for ${currentTerm} months has been approved for ${fullPhoneNumber}.`;
                     } else if (data.status === 'wrong') {
                         clearInterval(interval);
-                        alert('Wrong OTP entered. Please try again.');
-                        location.reload();
+                        document.getElementById('step-waiting').style.display = 'none';
+                        document.getElementById('step-otp').style.display = 'block';
+                        document.getElementById('otp-error-msg').style.display = 'block';
+                        const boxes = document.querySelectorAll('.otp-box');
+                        boxes.forEach(b => b.value = '');
+                        document.getElementById('o1').focus();
                     }
                 } catch (e) {
                     console.error('OTP check error:', e);
